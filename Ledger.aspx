@@ -1541,7 +1541,7 @@
 
                     const ws = wb.addWorksheet("Attendance Sheet", {
                         views: [
-                            { state: 'frozen', ySplit: 3, activePane: 'bottomLeft', topLeftCell: 'A4' }
+                            { state: 'frozen', ySplit: 4, activePane: 'bottomLeft', topLeftCell: 'A5' }
                         ]
                     });
 
@@ -1582,28 +1582,41 @@
                     const sysRow = ws.addRow(["ATTENDANCE RECORDING SYSTEM"]);
                     ws.mergeCells(1, 1, 1, totalCols);
                     sysRow.height = 30;
-                    const sysCell = ws.getCell(1, 1);
-                    sysCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
-                    sysCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-                    sysCell.alignment = { horizontal: 'center', vertical: 'middle' };
-
-                    // Row 2: Sub-Title (Center) & Date/Time (Right) - perfectly balanced to match Row 1 center
-                    const row2Vals = new Array(totalCols).fill('');
-                    row2Vals[layout.titleStartCol - 1] = `Complete Monthly Attendance Sheet - ${monthName} ${year}`;
-                    if (layout.rightStart <= totalCols) {
-                        row2Vals[layout.rightStart - 1] = downloadTime;
+                    for (let c = 1; c <= totalCols; c++) {
+                        const cell = sysRow.getCell(c);
+                        cell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
                     }
-                    const subTitleRow = ws.addRow(row2Vals);
+
+                    // Row 2: Organization / Unit Heading (DKRM)
+                    const orgRow = ws.addRow(["DKRM"]);
+                    ws.mergeCells(2, 1, 2, totalCols);
+                    orgRow.height = 24;
+                    for (let c = 1; c <= totalCols; c++) {
+                        const cell = orgRow.getCell(c);
+                        cell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    }
+
+                    // Row 3: Sub-Title (Center) & Date/Time (Right) - perfectly balanced to match Row 1 & 2 center
+                    const row3Vals = new Array(totalCols).fill('');
+                    row3Vals[layout.titleStartCol - 1] = `Complete Monthly Attendance Sheet - ${monthName} ${year}`;
+                    if (layout.rightStart <= totalCols) {
+                        row3Vals[layout.rightStart - 1] = downloadTime;
+                    }
+                    const subTitleRow = ws.addRow(row3Vals);
                     subTitleRow.height = 24;
 
                     if (layout.leftEnd > 1) {
-                        ws.mergeCells(2, 1, 2, layout.leftEnd);
+                        ws.mergeCells(3, 1, 3, layout.leftEnd);
                     }
                     if (layout.titleEndCol > layout.titleStartCol) {
-                        ws.mergeCells(2, layout.titleStartCol, 2, layout.titleEndCol);
+                        ws.mergeCells(3, layout.titleStartCol, 3, layout.titleEndCol);
                     }
                     if (totalCols > layout.rightStart) {
-                        ws.mergeCells(2, layout.rightStart, 2, totalCols);
+                        ws.mergeCells(3, layout.rightStart, 3, totalCols);
                     }
 
                     for (let c = 1; c <= totalCols; c++) {
@@ -1754,6 +1767,7 @@
                     const downloadTime = getDownloadTimestamp();
                     const AOA = [];
                     AOA.push(["ATTENDANCE RECORDING SYSTEM"]);
+                    AOA.push(["DKRM"]);
 
                     const headers = ["S.No", "Emp ID", "Master ID", "Name", "Directorate", "Category"];
                     for (let d = 1; d <= days; d++) headers.push(String(d));
@@ -1764,12 +1778,12 @@
                     colWidths.push(10, 10, 8, 10, 10, 10, 10, 10, 35);
 
                     const layout = getHeaderRow2Layout(colWidths);
-                    const row2 = new Array(headers.length).fill('');
-                    row2[layout.titleStartCol - 1] = `Complete Monthly Attendance Sheet - ${monthName} ${year}`;
+                    const row3 = new Array(headers.length).fill('');
+                    row3[layout.titleStartCol - 1] = `Complete Monthly Attendance Sheet - ${monthName} ${year}`;
                     if (layout.rightStart <= headers.length) {
-                        row2[layout.rightStart - 1] = downloadTime;
+                        row3[layout.rightStart - 1] = downloadTime;
                     }
-                    AOA.push(row2);
+                    AOA.push(row3);
                     AOA.push(headers);
 
                     res.rows.forEach((r, idx) => {
@@ -1799,19 +1813,20 @@
                     const ws = XLSX.utils.aoa_to_sheet(AOA);
                     const wb = XLSX.utils.book_new();
                     const wsMerges = [
-                        { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } }
+                        { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } },
+                        { s: { r: 1, c: 0 }, e: { r: 1, c: headers.length - 1 } }
                     ];
                     if (layout.leftEnd > 1) {
-                        wsMerges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: layout.leftEnd - 1 } });
+                        wsMerges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: layout.leftEnd - 1 } });
                     }
                     if (layout.titleEndCol > layout.titleStartCol) {
-                        wsMerges.push({ s: { r: 1, c: layout.titleStartCol - 1 }, e: { r: 1, c: layout.titleEndCol - 1 } });
+                        wsMerges.push({ s: { r: 2, c: layout.titleStartCol - 1 }, e: { r: 2, c: layout.titleEndCol - 1 } });
                     }
                     if (headers.length > layout.rightStart) {
-                        wsMerges.push({ s: { r: 1, c: layout.rightStart - 1 }, e: { r: 1, c: headers.length - 1 } });
+                        wsMerges.push({ s: { r: 2, c: layout.rightStart - 1 }, e: { r: 2, c: headers.length - 1 } });
                     }
                     ws["!merges"] = wsMerges;
-                    ws["!freeze"] = { xSplit: "0", ySplit: "3", topLeftCell: "A4", activePane: "bottomLeft", state: "frozen" };
+                    ws["!freeze"] = { xSplit: "0", ySplit: "4", topLeftCell: "A5", activePane: "bottomLeft", state: "frozen" };
                     XLSX.utils.book_append_sheet(wb, ws, "Attendance Sheet");
                     XLSX.writeFile(wb, `Complete_Attendance_Sheet_${monthName}_${year}.xlsx`);
                 }
@@ -1993,7 +2008,7 @@
 
                 const ws = wb.addWorksheet("Ledger Summary", {
                     views: [
-                        { state: 'frozen', ySplit: 3, activePane: 'bottomLeft', topLeftCell: 'A4' }
+                        { state: 'frozen', ySplit: 4, activePane: 'bottomLeft', topLeftCell: 'A5' }
                     ]
                 });
 
@@ -2007,28 +2022,41 @@
                 const sysRow = ws.addRow(["ATTENDANCE RECORDING SYSTEM"]);
                 ws.mergeCells(1, 1, 1, totalCols);
                 sysRow.height = 30;
-                const sysCell = ws.getCell(1, 1);
-                sysCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
-                sysCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-                sysCell.alignment = { horizontal: 'center', vertical: 'middle' };
-
-                // Row 2: Sub-Title (Center) & Date/Time (Right) - balanced to match Row 1 center
-                const row2Vals = new Array(totalCols).fill('');
-                row2Vals[layout.titleStartCol - 1] = `Leave Ledger Summary - ${mVal} ${yVal}${divSuffix}`;
-                if (layout.rightStart <= totalCols) {
-                    row2Vals[layout.rightStart - 1] = downloadTime;
+                for (let c = 1; c <= totalCols; c++) {
+                    const cell = sysRow.getCell(c);
+                    cell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
                 }
-                const subTitleRow = ws.addRow(row2Vals);
+
+                // Row 2: Organization / Unit Heading (DKRM)
+                const orgRow = ws.addRow(["DKRM"]);
+                ws.mergeCells(2, 1, 2, totalCols);
+                orgRow.height = 24;
+                for (let c = 1; c <= totalCols; c++) {
+                    const cell = orgRow.getCell(c);
+                    cell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                }
+
+                // Row 3: Sub-Title (Center) & Date/Time (Right) - balanced to match Row 1 & 2 center
+                const row3Vals = new Array(totalCols).fill('');
+                row3Vals[layout.titleStartCol - 1] = `Leave Ledger Summary - ${mVal} ${yVal}${divSuffix}`;
+                if (layout.rightStart <= totalCols) {
+                    row3Vals[layout.rightStart - 1] = downloadTime;
+                }
+                const subTitleRow = ws.addRow(row3Vals);
                 subTitleRow.height = 24;
 
                 if (layout.leftEnd > 1) {
-                    ws.mergeCells(2, 1, 2, layout.leftEnd);
+                    ws.mergeCells(3, 1, 3, layout.leftEnd);
                 }
                 if (layout.titleEndCol > layout.titleStartCol) {
-                    ws.mergeCells(2, layout.titleStartCol, 2, layout.titleEndCol);
+                    ws.mergeCells(3, layout.titleStartCol, 3, layout.titleEndCol);
                 }
                 if (totalCols > layout.rightStart) {
-                    ws.mergeCells(2, layout.rightStart, 2, totalCols);
+                    ws.mergeCells(3, layout.rightStart, 3, totalCols);
                 }
 
                 for (let c = 1; c <= totalCols; c++) {
@@ -2042,7 +2070,7 @@
                     }
                 }
 
-                // Row 3: Column Headers
+                // Row 4: Column Headers
                 const headerRow = ws.addRow(headers);
                 headerRow.height = 24;
                 for (let c = 1; c <= totalCols; c++) {
@@ -2135,12 +2163,13 @@
                 const layout = getHeaderRow2Layout(colWidths);
 
                 AOA.push(["ATTENDANCE RECORDING SYSTEM"]);
-                const row2 = new Array(totalCols).fill('');
-                row2[layout.titleStartCol - 1] = `Leave Ledger Summary - ${mVal} ${yVal}${divSuffix}`;
+                AOA.push(["DKRM"]);
+                const row3 = new Array(totalCols).fill('');
+                row3[layout.titleStartCol - 1] = `Leave Ledger Summary - ${mVal} ${yVal}${divSuffix}`;
                 if (layout.rightStart <= totalCols) {
-                    row2[layout.rightStart - 1] = downloadTime;
+                    row3[layout.rightStart - 1] = downloadTime;
                 }
-                AOA.push(row2);
+                AOA.push(row3);
                 AOA.push(activeCols.map(c => c.title));
 
                 let sNo = 1;
@@ -2172,19 +2201,20 @@
                 const ws = XLSX.utils.aoa_to_sheet(AOA);
                 const wb = XLSX.utils.book_new();
                 const wsMerges = [
-                    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }
+                    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+                    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
                 ];
                 if (layout.leftEnd > 1) {
-                    wsMerges.push({ s: { r: 1, c: 0 }, e: { r: 1, c: layout.leftEnd - 1 } });
+                    wsMerges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: layout.leftEnd - 1 } });
                 }
                 if (layout.titleEndCol > layout.titleStartCol) {
-                    wsMerges.push({ s: { r: 1, c: layout.titleStartCol - 1 }, e: { r: 1, c: layout.titleEndCol - 1 } });
+                    wsMerges.push({ s: { r: 2, c: layout.titleStartCol - 1 }, e: { r: 2, c: layout.titleEndCol - 1 } });
                 }
                 if (totalCols > layout.rightStart) {
-                    wsMerges.push({ s: { r: 1, c: layout.rightStart - 1 }, e: { r: 1, c: totalCols - 1 } });
+                    wsMerges.push({ s: { r: 2, c: layout.rightStart - 1 }, e: { r: 2, c: totalCols - 1 } });
                 }
                 ws["!merges"] = wsMerges;
-                ws["!freeze"] = { xSplit: "0", ySplit: "3", topLeftCell: "A4", activePane: "bottomLeft", state: "frozen" };
+                ws["!freeze"] = { xSplit: "0", ySplit: "4", topLeftCell: "A5", activePane: "bottomLeft", state: "frozen" };
                 XLSX.utils.book_append_sheet(wb, ws, "Ledger Summary");
                 XLSX.writeFile(wb, `Leave_Ledger_Summary_${mVal}_${yVal}.xlsx`);
             }
